@@ -631,21 +631,41 @@
                                 :is-toggled @display-mentions*)
       :icon i/at}]))
 
+(defn thread-reply-state
+  "Classify the replies of a comment thread, for the comment pin.
+
+  Returns :none when the thread is resolved or has no replies, :unread
+  when at least one reply has not been read yet and :replied when it has
+  replies and all of them have been read."
+  [{:keys [count-comments count-unread-comments is-resolved]}]
+  (let [total          (d/nilv count-comments 0)
+        unread         (d/nilv count-unread-comments 0)
+        ;; When every comment is unread, the first one is not a reply.
+        unread-replies (if (= unread total) (dec unread) unread)]
+    (cond
+      (or is-resolved (<= total 1)) :none
+      (pos? unread-replies)         :unread
+      :else                         :replied)))
+
 (def ^:private schema:comment-avatar
   [:map
    [:class {:optional true} :string]
    [:image {:optional true} :string]
    [:variant {:optional true}
-    [:maybe [:enum "read" "unread" "solved"]]]])
+    [:maybe [:enum "read" "unread" "solved"]]]
+   [:replies {:optional true}
+    [:maybe [:enum "replied" "unread"]]]])
 
 (mf/defc comment-avatar*
   {::mf/schema schema:comment-avatar}
-  [{:keys [image variant class children] :rest props}]
+  [{:keys [image variant replies class children] :rest props}]
   (let [variant (or variant "read")
         class   (dm/str class " " (stl/css-case :avatar true
                                                 :avatar-read (= variant "read")
                                                 :avatar-unread (= variant "unread")
-                                                :avatar-solved (= variant "solved")))
+                                                :avatar-solved (= variant "solved")
+                                                :avatar-replied (= replies "replied")
+                                                :avatar-replies-unread (= replies "unread")))
         props   (mf/spread-props props {:class class})]
 
     [:> :div props
@@ -1424,7 +1444,11 @@
         :variant (cond
                    (:is-resolved thread) "solved"
                    (pos? (:count-unread-comments thread)) "unread"
-                   :else "read")}]]
+                   :else "read")
+        :replies (case (thread-reply-state thread)
+                   :replied "replied"
+                   :unread "unread"
+                   nil)}]]
 
      (when (:is-hover @state)
        [:div {:class (stl/css :floating-thread-wrapper

@@ -95,6 +95,99 @@
   border: $b-2 solid var(--color-background-tertiary);
 }
 
+// Reply indicator. The pin of an unresolved thread with replies gets a ring
+// drawn on its pseudo-elements, so the pin keeps its size and nothing around
+// it moves. The ring is always visible; the motion (a short ripple when the
+// pin shows up and a small settle on hover) is only a bonus on top of it.
+.avatar-replied,
+.avatar-replies-unread {
+  --comment-reply-ring-color: var(--color-foreground-secondary);
+  --comment-reply-ring-opacity: 0.6;
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: calc(-1 * ($b-2 + $b-2 + $b-1));
+    border: $b-1 solid var(--comment-reply-ring-color);
+    border-radius: $br-circle;
+    pointer-events: none;
+  }
+
+  // Static ring, the only thing left when motion is reduced.
+  &::before {
+    opacity: var(--comment-reply-ring-opacity);
+    transition:
+      opacity 0.2s ease-out,
+      transform 0.2s ease-out;
+  }
+
+  // Ripple that leaves the ring and fades out.
+  &::after {
+    opacity: 0;
+    animation: comment-reply-ripple 1.6s ease-out 0.3s 2;
+  }
+}
+
+.avatar-replies-unread {
+  --comment-reply-ring-color: var(--color-accent-primary);
+  --comment-reply-ring-opacity: 1;
+
+  &::after {
+    animation-iteration-count: 3;
+  }
+}
+
+// Hovering or opening the thread settles the pin right away: the ripple
+// stops and the ring gently grows, from wherever it currently is.
+.floating-preview-avatar:hover {
+  .avatar-replied,
+  .avatar-replies-unread {
+    &::before {
+      opacity: 1;
+      transform: scale(1.08);
+    }
+
+    &::after {
+      animation: none;
+    }
+  }
+}
+
+@keyframes comment-reply-ripple {
+  from {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-replied,
+  .avatar-replies-unread {
+    &::before {
+      transition: none;
+    }
+
+    &::after {
+      animation: none;
+    }
+  }
+
+  .floating-preview-avatar:hover {
+    .avatar-replied,
+    .avatar-replies-unread {
+      &::before {
+        transform: none;
+      }
+    }
+  }
+}
+
 .avatar-image {
   border-radius: $br-circle;
 }
